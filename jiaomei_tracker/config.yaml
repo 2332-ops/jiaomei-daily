@@ -59,6 +59,12 @@ report:
   include_five_day: true     # 近 5 日走势明细
   five_day_count: 5          # 走势明细显示几个交易日
   include_disclaimer: true   # 末尾免责声明
+  # 筹码分布（基于近 N 日换手衰减的 CYQ 估算，不是真实账户账本）
+  include_chips: true
+  chip_window: 120           # 估算回看交易日数
+  # 每日盘面性质判断：结合资金/股价位置/筹码集中度，给出"洗盘还是出货"的概率化推断，
+  # 并附盘面与下一步观察点。仅为公开数据推断，不构成事实结论或投资建议。
+  include_action_analysis: true
   # 主力资金取不到时，是否附一行"主动买-主动卖（内外盘口径）"作降级参考。
   # 注意：这是与"主力净流入"完全不同的口径，报告中会显式区分，不会冒充主力资金。
   degraded_fund_proxy: true

@@ -7,12 +7,16 @@
 
 【正文排序原则】
 按「对短线股价的影响大小 + 变化频率」由高到低排，而不是按数据获取顺序：
+  【今日判断】    —— 结合资金/股价位置/筹码集中度，判断洗盘还是出货，并给盘面与下一步观察点
   ① 期货定方向    —— 焦煤/焦炭主力，变化最快、对股价方向影响最大
   ② 股价定买卖点  —— 与人工设定的关键位比较，给出位置判断
-  ③ 板块资金看情绪—— 中证煤炭/煤炭ETF + 主力资金
-  ④ 公告估值定中期—— 公司公告、PE/PB/市值
-  ⑤ 技术位置      —— MA、近 N 日走势（辅助，优先级最低）
-一句话：期货定方向，股价定买卖点，板块资金定情绪，公告估值定中期弹性。
+  ③④⑤ 人工关注  —— 现货基差/铁水/安监，暂无稳定免费数据源
+  ⑥ 板块资金看情绪—— 中证煤炭/煤炭ETF + 主力资金
+  ⑦ 公告估值定中期—— 公司公告、PE/PB/市值
+  ⑧ 筹码集中度    —— CYQ 估算的获利比例/成本区间/集中度（辅助判断）
+  附：技术位置    —— MA、近 N 日走势（辅助，优先级最低）
+一句话：期货定方向，股价定买卖点，板块资金定情绪，公告估值定中期弹性；
+最后的判断只是基于公开数据的概率化推断，不是事实结论。
 """
 
 from __future__ import annotations
@@ -147,6 +151,9 @@ def compute_metrics(bundle: dict, cfg: dict, flow_history: list[dict] | None = N
     if outer and inner:
         metrics["net_active_hand"] = outer - inner
 
+    # --- 筹码分布估算（CYQ 模型，非真实账户账本）---
+    metrics["chips"] = bundle.get("chips")
+
     return metrics
 
 
@@ -197,6 +204,247 @@ def _asof_note(asof: str) -> str:
     """把 '2026-09-29' 渲染成 '（关键位设定于 09-29）'，日期太旧一眼能看出。"""
     asof = str(asof or "").strip()
     return f"（关键位设定于 {asof[5:]}）" if len(asof) >= 10 else ""
+
+
+# ---------------------------------------------------------------- 筹码与盘面性质判断
+#
+# 说明：下面所有结论都是"证据打分"后的概率化推断，不是对主力行为的确认。
+# 洗盘与出货在盘面上经常同形，只有后续走势能最终验证；因此报告固定带免责声明。
+
+def _fmt_conc(value) -> str:
+    return "—" if value is None else f"{value * 100:.1f}%"
+
+
+def _conc_label(value) -> str:
+    if value is None:
+        return "未取到"
+    if value < 0.10:
+        return "高度集中"
+    if value < 0.20:
+        return "中度集中"
+    return "偏分散"
+
+
+def _conc_delta(cur: dict | None, prev: dict | None) -> str:
+    if not cur or not prev or cur.get("conc90") is None or prev.get("conc90") is None:
+        return "较昨日 —"
+    d = (cur["conc90"] - prev["conc90"]) * 100
+    word = "更集中" if d < -0.3 else ("更分散" if d > 0.3 else "基本持平")
+    return f"较昨日 {d:+.1f}pct（{word}）"
+
+
+def _position_text(bundle: dict, cfg: dict, m: dict, quote: dict,
+                   price_label: str) -> str:
+    """把人工关键位 + 动态均线/区间合成一句话位置描述。"""
+    st = (cfg.get("watch") or {}).get("stock") or {}
+    lv = _level_line(quote.get("price"), st.get("repair_above"),
+                     st.get("repair_zone_high"), st.get("break_below"))
+    parts = [lv] if lv else []
+    ma5, ma20 = m.get("ma5"), m.get("ma20")
+    price = quote.get("price")
+    if price and ma5 and ma20:
+        if price >= ma5 and price >= ma20:
+            parts.append("站上MA5/MA20")
+        elif price < ma5 and price < ma20:
+            parts.append("低于MA5/MA20")
+        else:
+            parts.append("MA5/MA20之间")
+    lo, hi = m.get("window_low"), m.get("window_high")
+    if price and lo is not None and hi is not None and hi > lo:
+        pos = (price - lo) / (hi - lo)
+        parts.append(f"近{m['window_n']}日区间低位" if pos < 0.3 else
+                     ("近" + str(m["window_n"]) + "日区间高位" if pos > 0.7
+                      else "近" + str(m["window_n"]) + "日区间中部"))
+    return "；".join(parts) if parts else f"{price_label}位置未取到"
+
+
+def _analyze_action(bundle: dict, cfg: dict, m: dict, quote: dict,
+                    price_label: str, is_intraday: bool) -> list[str]:
+    """生成【今日判断】块：洗盘/出货打分 + 依据 + 盘面 + 下一步观察点。"""
+    chips = bundle.get("chips") or {}
+    cur, prev = chips.get("latest") or {}, chips.get("prev") or {}
+    flow = m.get("fundflow") or {}
+    main = flow.get("main")
+    flow_sum = m.get("fundflow_window_sum")
+    price, chg = quote.get("price"), quote.get("change_pct")
+    vol_ratio = m.get("volume_vs_avg")
+    futures = bundle.get("futures") or []
+    sector = bundle.get("sector") or []
+    jm_chg = futures[0].get("change_pct") if futures else None
+    sec_chg = sector[0].get("change_pct") if sector else None
+
+    wash: list[str] = []
+    dist: list[str] = []
+    score = 0
+
+    # ① 资金
+    if main is not None:
+        if main > 0:
+            score += 1
+            wash.append(f"主力净流入{fmt_money(main)}")
+        else:
+            score -= 1
+            dist.append(f"主力净流出{fmt_money(main)}")
+    if flow_sum is not None:
+        if flow_sum > 0:
+            score += 1
+            wash.append(f"近{m['window_n']}日主力合计为正")
+        else:
+            score -= 1
+            dist.append(f"近{m['window_n']}日主力合计为负")
+
+    # ② 量价与位置
+    if chg is not None and vol_ratio is not None:
+        if chg < 0 and vol_ratio < 0.9:
+            score += 1
+            wash.append(f"下跌缩量（{vol_ratio:.2f}×均量）")
+        elif chg < 0 and vol_ratio > 1.2:
+            score -= 1
+            dist.append(f"下跌放量（{vol_ratio:.2f}×均量）")
+        elif chg > 0 and vol_ratio > 1.2 and main is not None and main < 0:
+            score -= 1
+            dist.append("上涨放量但主力净流出")
+    st = (cfg.get("watch") or {}).get("stock") or {}
+    if price is not None:
+        if st.get("break_below") is not None and price < st["break_below"]:
+            score -= 1
+            dist.append(f"低于人工关键位{st['break_below']}")
+        elif st.get("repair_above") is not None and price >= st["repair_above"]:
+            score += 1
+            wash.append("站上人工修复位")
+
+    # ③ 筹码集中度
+    c90, p90 = cur.get("conc90"), prev.get("conc90")
+    if c90 is not None:
+        if p90 is not None:
+            d = c90 - p90
+            if d < -0.005:
+                score += 1
+                wash.append(f"90集中度下降{d * 100:+.1f}pct（趋于集中）")
+            elif d > 0.005:
+                score -= 1
+                dist.append(f"90集中度上升{d * 100:+.1f}pct（趋于分散）")
+        if c90 < 0.10:
+            wash.append("90筹码高度集中")
+        elif c90 > 0.25:
+            dist.append("90筹码偏分散")
+    avg_cost = cur.get("avg_cost")
+    profit = cur.get("profit_ratio")
+    if price is not None and avg_cost:
+        gap = price / avg_cost - 1
+        if -0.05 <= gap < 0:
+            wash.append(f"股价贴近平均成本（{gap * 100:+.1f}%）")
+        elif gap < -0.15:
+            dist.append(f"低于平均成本{abs(gap) * 100:.1f}%（套牢盘重）")
+        elif gap > 0.15 and main is not None and main < 0:
+            dist.append("高位且主力流出")
+    if profit is not None and profit > 0.8 and main is not None and main < 0:
+        dist.append("获利盘高且主力流出")
+
+    # ④ 期货与板块共振
+    if jm_chg is not None:
+        if jm_chg > 0:
+            score += 1
+            wash.append("焦煤期货偏强")
+        elif jm_chg < 0:
+            score -= 1
+            dist.append("焦煤期货偏弱")
+    if sec_chg is not None and chg is not None:
+        if chg > sec_chg + 1:
+            wash.append("个股强于板块")
+        elif chg < sec_chg - 1:
+            dist.append("个股弱于板块")
+
+    if score >= 2:
+        verdict = "偏洗盘"
+    elif score <= -2:
+        verdict = "偏出货"
+    else:
+        verdict = "中性·方向未明"
+    strength = "强" if abs(score) >= 4 else ("中" if abs(score) >= 2 else "弱")
+
+    lines = [f"【今日判断】{verdict}（证据强度：{strength}）"]
+
+    fund_bits = []
+    if main is not None:
+        fund_bits.append(f"当日主力{fmt_money(main)}")
+    if flow_sum is not None:
+        fund_bits.append(f"近{m['window_n']}日合计{fmt_money(flow_sum)}")
+    if not fund_bits:
+        fund_bits.append("资金数据未取到")
+    lines.append("资金：" + " ｜ ".join(fund_bits))
+
+    lines.append(f"股价/位置：{price_label} {fmt_price(price)} "
+                 f"{fmt_arrow(chg)}{fmt_pct(chg)}；{_position_text(bundle, cfg, m, quote, price_label)}")
+
+    if cur:
+        lines.append(f"筹码：90集中度 {_fmt_conc(c90)}（{_conc_label(c90)}，{_conc_delta(cur, prev)}）"
+                     f" ｜ 获利比例 {fmt_pct(profit * 100 if profit is not None else None, signed=False)}"
+                     f" ｜ 平均成本 {fmt_price(avg_cost)}")
+    else:
+        lines.append("筹码：未取到（估算数据源不可用，不参与打分）")
+
+    lines.append("偏洗盘证据：" + ("；".join(wash[:3]) if wash else "无明显"))
+    lines.append("偏出货证据：" + ("；".join(dist[:3]) if dist else "无明显"))
+
+    panel = []
+    if jm_chg is not None:
+        panel.append(f"焦煤期货{fmt_arrow(jm_chg)}{fmt_pct(jm_chg)}")
+    if sec_chg is not None:
+        panel.append(f"板块{fmt_arrow(sec_chg)}{fmt_pct(sec_chg)}")
+    if vol_ratio is not None:
+        panel.append(f"量能{vol_ratio:.2f}×近{m['window_n']}日均量")
+    panel.append(f"主力{fmt_money(main)}" if main is not None else "主力资金未取到")
+    lines.append("盘面：" + " ｜ ".join(panel))
+
+    lo, hi = m.get("window_low"), m.get("window_high")
+    support = fmt_price(lo) if lo is not None else fmt_price(st.get("break_below"))
+    resist = fmt_price(hi) if hi is not None else fmt_price(st.get("repair_above"))
+    if verdict == "偏洗盘":
+        nxt = (f"守住 {support} 且主力延续净流入/集中度继续下降 → 洗盘概率上升；"
+               f"跌破 {support} 且主力转净流出 → 判断需改为偏出货。")
+    elif verdict == "偏出货":
+        nxt = (f"反抽 {resist} 附近若量能不足、主力仍净流出 → 偏出货延续；"
+               f"重新站回 {resist} 且资金/筹码同步改善 → 判断需修正。")
+    else:
+        nxt = f"先在 {support}~{resist} 区间看方向，等资金与集中度给出连续信号再确认。"
+    if is_intraday:
+        nxt += "（盘中快照未定稿，收盘判断为准）"
+    lines.append("下一步：" + nxt)
+    lines.append("（概率化推断，非事实结论；" + DISCLAIMER + "）")
+    return lines
+
+
+def _sec_chips(lines: list[str], bundle: dict, m: dict, report_cfg: dict) -> None:
+    """⑧ 筹码·集中度（CYQ 估算）。"""
+    if not report_cfg.get("include_chips", True):
+        return
+    chips = bundle.get("chips") or {}
+    cur = chips.get("latest") or {}
+    lines.append("")
+    lines.append("⑧ 筹码·集中度（估算）")
+    if not cur:
+        lines.append("筹码分布未取到（数据源不可用，不参与判断）")
+        return
+
+    price = (bundle.get("quote") or {}).get("price")
+    avg_cost = cur.get("avg_cost")
+    rel = "—"
+    if price is not None and avg_cost:
+        gap = price / avg_cost - 1
+        rel = f"股价{'高于' if gap >= 0 else '低于'}平均成本 {abs(gap) * 100:.1f}%"
+    lines.append(f"获利比例 {fmt_pct(cur.get('profit_ratio') * 100 if cur.get('profit_ratio') is not None else None, signed=False)}"
+                 f" ｜ 平均成本 {fmt_price(avg_cost)} ｜ {rel}")
+    lines.append(f"90成本 {fmt_price(cur.get('cost90_low'))}~{fmt_price(cur.get('cost90_high'))}"
+                 f" ｜ 集中度 {_fmt_conc(cur.get('conc90'))}（{_conc_label(cur.get('conc90'))}）")
+    if cur.get("cost70_low") is not None:
+        lines.append(f"70成本 {fmt_price(cur.get('cost70_low'))}~{fmt_price(cur.get('cost70_high'))}"
+                     f" ｜ 集中度 {_fmt_conc(cur.get('conc70'))}")
+    if cur.get("peak_low") is not None:
+        lines.append(f"主峰区间 {fmt_price(cur['peak_low'])}~{fmt_price(cur['peak_high'])}"
+                     f" ｜ {_conc_delta(cur, chips.get('prev') or {})}")
+    lines.append("（近" + str(chips.get("window") or 120)
+                 + "日换手衰减模型估算，非真实账户账本）")
 
 
 # ---------------------------------------------------------------- 各章节
@@ -438,11 +686,16 @@ def build_report(bundle: dict, cfg: dict, slot: dict,
     lines.append(f"{quote.get('quote_time') or now.strftime('%Y-%m-%d %H:%M')} {state_label}")
     lines.append("")
 
+    if report_cfg.get("include_action_analysis", True):
+        lines.extend(_analyze_action(bundle, cfg, metrics, quote, price_label, intraday))
+        lines.append("")
+
     _sec_futures(lines, bundle, watch_cfg)
     _sec_stock(lines, bundle, metrics, watch_cfg, quote, price_label)
     _sec_manual(lines, watch_cfg)
     _sec_sector(lines, bundle, metrics, report_cfg)
     _sec_company(lines, bundle, quote)
+    _sec_chips(lines, bundle, metrics, report_cfg)
     _sec_technicals(lines, bundle, metrics, report_cfg, quote, price_label)
 
     # 收尾
@@ -454,6 +707,8 @@ def build_report(bundle: dict, cfg: dict, slot: dict,
         src.append("资金 eastmoney")
     if bundle.get("kline"):
         src.append("日K 前复权")
+    if bundle.get("chips"):
+        src.append(f"筹码 CYQ估算({(bundle['chips'] or {}).get('window') or 120}日)")
     if bundle.get("futures"):
         src.append("期货 sina")
     if src:
@@ -480,15 +735,17 @@ def build_report(bundle: dict, cfg: dict, slot: dict,
     }
 
 
-_HEAD_RE = re.compile(r"^([①②③④⑤⑥⑦]|【)")
+_HEAD_RE = re.compile(r"^([①②③④⑤⑥⑦⑧]|【)")
 
 
 def _to_markdown(text: str) -> str:
     out = []
     for line in text.split("\n"):
-        if line.startswith("【") and line.endswith("】"):
+        if line.startswith("【今日判断】"):
             out.append(f"**{line}**")
-        elif _HEAD_RE.match(line) and len(line) <= 20:
+        elif line.startswith("【") and line.endswith("】"):
+            out.append(f"**{line}**")
+        elif _HEAD_RE.match(line) and len(line) <= 24:
             out.append(f"**{line}**")
         else:
             out.append(line)

@@ -755,15 +755,192 @@ def fetch_announcements(client: HttpClient, cfg: dict) -> list[dict]:
     return out
 
 
+# ---------------------------------------------------------------- 筹码分布（CYQ 估算）
+#
+# 东方财富/通达信的"筹码分布"不是真实账户账本，而是按每日换手率对历史成交做
+# 三角分布、并让旧筹码按换手率衰减的**估算模型**（AKShare stock_cyq_em 同款逻辑）。
+# 本实现只依赖已有的东财日K接口，不新增第三方库；字段口径已实测核对：
+#   f51日期 f52开 f53收 f54高 f55低 f56量 f57额 f58振幅 f59涨跌% f60涨跌额 f61换手%
+# 输出：获利比例 / 平均成本 / 90、70 成本区间与集中度 / 主峰区间，并给出较昨日变化。
+
+_CHIP_KLINE_FIELDS = "f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61"
+
+
+def _parse_chip_kline(text: str) -> list[dict]:
+    payload = json.loads(text)
+    rows = ((payload.get("data") or {}).get("klines")) or []
+    out: list[dict] = []
+    for line in rows:
+        parts = str(line).split(",")
+        if len(parts) < 11:
+            continue
+        out.append({
+            "date": parts[0].strip(),
+            "open": _to_float(parts[1]),
+            "close": _to_float(parts[2]),
+            "high": _to_float(parts[3]),
+            "low": _to_float(parts[4]),
+            "volume": _to_float(parts[5]),
+            "amount": _to_float(parts[6]),
+            "change_pct": _to_float(parts[8]),
+            "turnover": _to_float(parts[10]),  # 换手率%，不是 0~1
+        })
+    return out
+
+
+def _calc_chip_snapshot(records: list[dict], idx: int, *, factor: int = 150,
+                        window: int = 120) -> dict | None:
+    """用截至 idx 的日K估算当日筹码分布。算法同 AKShare CYQCalculator。"""
+    start = max(0, idx - window + 1)
+    seg = records[start:idx + 1]
+    highs = [r["high"] for r in seg if r.get("high") is not None]
+    lows = [r["low"] for r in seg if r.get("low") is not None]
+    closes = [r["close"] for r in seg if r.get("close") is not None]
+    if not highs or not lows or not closes:
+        return None
+
+    max_price, min_price = max(highs), min(lows)
+    if max_price <= min_price:
+        max_price = min_price + 0.01
+    step = max(0.01, (max_price - min_price) / (factor - 1))
+    chips = [0.0] * factor
+
+    for row in seg:
+        turnover = row.get("turnover") or 0.0
+        turnover = min(1.0, max(0.0, turnover / 100.0))
+        if turnover <= 0:
+            continue
+        # 老筹码按当日换手率衰减
+        for n in range(factor):
+            chips[n] *= (1.0 - turnover)
+
+        o, c, h, l = (row.get("open"), row.get("close"),
+                      row.get("high"), row.get("low"))
+        if None in (o, c, h, l) or h < l:
+            continue
+        lo_i = max(0, min(factor - 1, int(round((l - min_price) / step))))
+        hi_i = max(0, min(factor - 1, int(round((h - min_price) / step))))
+        if lo_i > hi_i:
+            lo_i, hi_i = hi_i, lo_i
+        avg = (o + c + h + l) / 4.0
+        mid_i = max(lo_i, min(hi_i, int(round((avg - min_price) / step))))
+
+        if hi_i == lo_i:
+            chips[mid_i] += turnover
+            continue
+        for j in range(lo_i, hi_i + 1):
+            price = min_price + j * step
+            if price <= avg:
+                denom = (avg - l)
+                weight = (2.0 * (price - l) / ((h - l) * denom)) if denom > 1e-9 else 1.0
+            else:
+                denom = (h - avg)
+                weight = (2.0 * (h - price) / ((h - l) * denom)) if denom > 1e-9 else 1.0
+            chips[j] += max(0.0, weight) * turnover
+
+    total = sum(chips)
+    if total <= 0:
+        return None
+
+    price = seg[-1]["close"]
+
+    def cost_at(quantile: float) -> float:
+        target = total * quantile
+        acc = 0.0
+        for j, weight in enumerate(chips):
+            acc += weight
+            if acc >= target:
+                return min_price + j * step
+        return min_price + (factor - 1) * step
+
+    def range_stats(pct: float) -> tuple[float, float, float]:
+        low = cost_at((1.0 - pct) / 2.0)
+        high = cost_at((1.0 + pct) / 2.0)
+        conc = (high - low) / (high + low) if (high + low) > 0 else 0.0
+        return low, high, conc
+
+    profit_ratio = sum(w for j, w in enumerate(chips)
+                       if min_price + j * step <= price) / total
+    lo90, hi90, conc90 = range_stats(0.90)
+    lo70, hi70, conc70 = range_stats(0.70)
+    peak_idx = sorted(range(factor), key=lambda j: chips[j], reverse=True)[:5]
+    return {
+        "date": seg[-1]["date"],
+        "price": price,
+        "profit_ratio": profit_ratio,
+        "avg_cost": cost_at(0.50),
+        "cost90_low": lo90, "cost90_high": hi90, "conc90": conc90,
+        "cost70_low": lo70, "cost70_high": hi70, "conc70": conc70,
+        "peak_low": min_price + min(peak_idx) * step,
+        "peak_high": min_price + max(peak_idx) * step,
+    }
+
+
+def fetch_chips(client: HttpClient, cfg: dict) -> dict | None:
+    """取日K并估算筹码分布；返回 {latest, prev, source}。失败返回 None。"""
+    logger = get_logger()
+    symbol = market_symbol(cfg["target"]["code"])
+    secid = em_secid(symbol)
+    window = int(cfg.get("report", {}).get("chip_window", 120) or 120)
+    hosts = cfg.get("sources", {}).get("eastmoney_hosts") or ["push2his.eastmoney.com"]
+    referer = f"https://quote.eastmoney.com/{symbol}.html"
+    timeout = int(client.timeout[1])
+    url_tpl = ("https://{host}/api/qt/stock/kline/get"
+               f"?secid={{secid}}&fields1=f1,f2,f3,f4,f5,f6&fields2={_CHIP_KLINE_FIELDS}"
+               "&klt=101&fqt=0&end=20500101&lmt={limit}")
+
+    records: list[dict] = []
+    source = ""
+    errors: list[str] = []
+    for host in hosts:
+        url = url_tpl.format(host=host, secid=secid, limit=max(window + 10, 130))
+        loaders: list[tuple[str, object]] = [
+            ("requests", lambda u=url: client.get_text(u, referer=referer, attempts=1)),
+        ]
+        if _find_curl():
+            loaders.append(("curl", lambda u=url: curl_get(u, referer=referer,
+                                                           timeout=timeout, use_env_proxy=True)))
+            loaders.append(("curl-direct", lambda u=url: curl_get(u, referer=referer,
+                                                                  timeout=timeout,
+                                                                  use_env_proxy=False)))
+        for name, loader in loaders:
+            try:
+                rows = _parse_chip_kline(loader())
+                if len(rows) >= 2:
+                    records, source = rows, f"{host}[{name}]"
+                    break
+                errors.append(f"{host}[{name}]: 数据不足")
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"{host}[{name}]: {_brief(exc, 100)}")
+        if records:
+            break
+
+    if len(records) < 2:
+        logger.warning("筹码分布取数失败（报告将标注未取到）: %s", " | ".join(errors[:6]))
+        return None
+
+    latest = _calc_chip_snapshot(records, len(records) - 1, window=window)
+    prev = _calc_chip_snapshot(records, len(records) - 2, window=window)
+    if not latest:
+        logger.warning("筹码分布估算失败：K线数据不足以计算")
+        return None
+
+    result = {"latest": latest, "prev": prev, "source": source,
+              "window": window, "trade_date": latest["date"]}
+    logger.info("筹码分布估算成功，来源=%s 日期=%s 90集中度=%.2f%%",
+                source, latest["date"], (latest["conc90"] or 0) * 100)
+    return result
+
+
 def fetch_all(cfg: dict) -> dict:
     """一次性取齐本轮报告所需数据。
 
-    返回 {quote, kline, fundflow, futures, sector, announcements, warnings}。
+    返回 {quote, kline, fundflow, chips, futures, sector, announcements, warnings}。
     除行情外全部"能拿多少算多少"，拿不到的写进 warnings 由报告层注明，不影响出报。
     """
     logger = get_logger()
     client = HttpClient(cfg.get("retry", {}))
-    bundle: dict = {"quote": None, "kline": [], "fundflow": None,
+    bundle: dict = {"quote": None, "kline": [], "fundflow": None, "chips": None,
                     "futures": [], "sector": [], "announcements": [],
                     "warnings": []}
 
@@ -782,6 +959,12 @@ def fetch_all(cfg: dict) -> dict:
         bundle["fundflow"] = fetch_fundflow(client, cfg)
         if bundle["fundflow"] is None:
             bundle["warnings"].append("大资金数据获取失败（数据源不可用，未使用其他口径替代）")
+
+    report_cfg = cfg.get("report", {}) or {}
+    if report_cfg.get("include_chips", True) or report_cfg.get("include_action_analysis", True):
+        bundle["chips"] = fetch_chips(client, cfg)
+        if bundle["chips"] is None:
+            bundle["warnings"].append("筹码分布估算失败（报告将标注未取到）")
 
     # 以下三块都是"辅助判断"数据，任一失败只降级不中断
     try:
