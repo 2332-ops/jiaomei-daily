@@ -1,40 +1,40 @@
-2027-01-01 01:37:21 [INFO] 资金流取数成功，来源=eastmoney_day@push2his.eastmoney.com[requests] 日期=2026-12-31 主力净流入=1838254
-2027-01-01 01:37:21 [INFO] 筹码分布估算成功，来源=push2his.eastmoney.com[requests] 日期=2026-12-31 90集中度=9.43%
-2027-01-01 01:37:23 [INFO] 期货取数成功 焦煤主力(JM0) 最新=1394.5 前收=1377.0 涨跌=1.27%
-2027-01-01 01:37:24 [INFO] 期货取数成功 焦炭主力(J0) 最新=1972.0 前收=1978.5 涨跌=-0.33%
-2027-01-01 01:37:24 [INFO] 板块取数成功 中证煤炭(sz399998) 2294.0 0.8
-2027-01-01 01:37:25 [INFO] 板块取数成功 煤炭ETF(sh515220) 1.196 0.93
-2027-01-01 01:37:25 [INFO] 公告取数成功，10 天内 2 条
-2027-01-01 01:37:25 [WARNING] 行情日期(2026-12-31)不是今天(2027-01-01)，20 秒后重试 1/3
-2027-01-01 01:37:46 [INFO] 行情取数成功，来源=tencent 现价=6.37 涨跌幅=1.43 时间=2026-12-31 16:15:00
-2027-01-01 01:37:47 [INFO] 日K取数成功，来源=tencent 条数=30 区间=2026-11-20~2026-12-31
-2027-01-01 01:37:47 [INFO] 资金流取数成功，来源=eastmoney_day@push2his.eastmoney.com[requests] 日期=2026-12-31 主力净流入=1838254
-2027-01-01 01:37:47 [INFO] 筹码分布估算成功，来源=push2his.eastmoney.com[requests] 日期=2026-12-31 90集中度=9.43%
-2027-01-01 01:37:49 [INFO] 期货取数成功 焦煤主力(JM0) 最新=1394.5 前收=1377.0 涨跌=1.27%
-2027-01-01 01:37:50 [INFO] 期货取数成功 焦炭主力(J0) 最新=1972.0 前收=1978.5 涨跌=-0.33%
-2027-01-01 01:37:50 [INFO] 板块取数成功 中证煤炭(sz399998) 2294.0 0.8
-2027-01-01 01:37:50 [INFO] 板块取数成功 煤炭ETF(sh515220) 1.196 0.93
-2027-01-01 01:37:50 [INFO] 公告取数成功，10 天内 2 条
-2027-01-01 01:37:50 [WARNING] 行情日期(2026-12-31)不是今天(2027-01-01)，20 秒后重试 2/3
-2027-01-01 01:38:11 [INFO] 行情取数成功，来源=tencent 现价=6.37 涨跌幅=1.43 时间=2026-12-31 16:15:00
-2027-01-01 01:38:12 [INFO] 日K取数成功，来源=tencent 条数=30 区间=2026-11-20~2026-12-31
-2027-01-01 01:38:12 [INFO] 资金流取数成功，来源=eastmoney_day@push2his.eastmoney.com[requests] 日期=2026-12-31 主力净流入=1838254
-2027-01-01 01:38:13 [INFO] 筹码分布估算成功，来源=push2his.eastmoney.com[requests] 日期=2026-12-31 90集中度=9.43%
-2027-01-01 01:38:14 [INFO] 期货取数成功 焦煤主力(JM0) 最新=1394.5 前收=1377.0 涨跌=1.27%
-2027-01-01 01:38:15 [INFO] 期货取数成功 焦炭主力(J0) 最新=1972.0 前收=1978.5 涨跌=-0.33%
-2027-01-01 01:38:15 [INFO] 板块取数成功 中证煤炭(sz399998) 2294.0 0.8
-2027-01-01 01:38:15 [INFO] 板块取数成功 煤炭ETF(sh515220) 1.196 0.93
-2027-01-01 01:38:16 [INFO] 公告取数成功，10 天内 2 条
-2027-01-01 01:38:16 [WARNING] 行情日期(2026-12-31)不是今天(2027-01-01)，20 秒后重试 3/3
-2027-01-01 01:38:36 [INFO] 行情取数成功，来源=tencent 现价=6.37 涨跌幅=1.43 时间=2026-12-31 16:15:00
-2027-01-01 01:38:37 [INFO] 日K取数成功，来源=tencent 条数=30 区间=2026-11-20~2026-12-31
-2027-01-01 01:38:38 [INFO] 资金流取数成功，来源=eastmoney_day@push2his.eastmoney.com[requests] 日期=2026-12-31 主力净流入=1838254
-2027-01-01 01:38:39 [INFO] 筹码分布估算成功，来源=push2his.eastmoney.com[requests] 日期=2026-12-31 90集中度=9.43%
-2027-01-01 01:38:42 [INFO] 期货取数成功 焦煤主力(JM0) 最新=1394.5 前收=1377.0 涨跌=1.27%
-2027-01-01 01:38:43 [INFO] 期货取数成功 焦炭主力(J0) 最新=1972.0 前收=1978.5 涨跌=-0.33%
-2027-01-01 01:38:43 [INFO] 板块取数成功 中证煤炭(sz399998) 2294.0 0.8
-2027-01-01 01:38:43 [INFO] 板块取数成功 煤炭ETF(sh515220) 1.196 0.93
-2027-01-01 01:38:44 [INFO] 公告取数成功，10 天内 2 条
-2027-01-01 01:38:44 [WARNING] 行情最新日期为 2026-12-31（非今日 2027-01-01），判定为休市或数据源未更新，本次不推送
+2027-01-01 02:05:17 [INFO] 行情取数成功，来源=tencent 现价=6.37 涨跌幅=1.43 时间=2026-12-31 16:15:00
+2027-01-01 02:05:18 [INFO] 日K取数成功，来源=tencent 条数=30 区间=2026-11-20~2026-12-31
+2027-01-01 02:05:19 [WARNING] 请求失败 1/1 https://push2his.eastmoney.com/api/qt/stock/fflow/daykline/get?lmt=30&… -> ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+2027-01-01 02:05:22 [WARNING] 请求失败 1/1 https://push2.eastmoney.com/api/qt/stock/fflow/daykline/get?lmt=30&klt… -> HTTP 502
+2027-01-01 02:05:25 [WARNING] 请求失败 1/1 https://push2delay.eastmoney.com/api/qt/stock/fflow/daykline/get?lmt=3… -> HTTP 502
+2027-01-01 02:05:27 [WARNING] 请求失败 1/1 https://push2his.eastmoney.com/api/qt/stock/fflow/kline/get?lmt=0&klt=… -> ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+2027-01-01 02:05:28 [WARNING] 请求失败 1/1 https://push2.eastmoney.com/api/qt/stock/fflow/kline/get?lmt=0&klt=1&s… -> HTTP 502
+2027-01-01 02:05:31 [WARNING] 请求失败 1/1 https://push2delay.eastmoney.com/api/qt/stock/fflow/kline/get?lmt=0&kl… -> HTTP 502
+2027-01-01 02:05:32 [WARNING] 全部资金流源均失败（报告将标注未取到）: eastmoney_day@push2his.eastmoney.com[requests]: 请求最终失败: https://push2his.eastmoney.com/api/qt/stock/fflow/daykline/get?lmt=30&… (('Connection aborte… | eastmoney_day@push2his.eastmoney.com[curl]: curl 退出码 56: curl: (56) OpenSSL SSL_read: OpenSSL/3.5.5: error:0A000126:SSL routines::unexpected eof… | eastmoney_day@push2his.eastmoney.com[curl-direct]: curl 退出码 56: curl: (56) OpenSSL SSL_read: OpenSSL/3.5.5: error:0A000126:SSL routines::unexpected eof… | eastmoney_day@push2.eastmoney.com[requests]: 请求最终失败: https://push2.eastmoney.com/api/qt/stock/fflow/daykline/get?lmt=30&klt… (HTTP 502) | eastmoney_day@push2.eastmoney.com[curl]: Expecting value: line 1 column 1 (char 0) | eastmoney_day@push2.eastmoney.com[curl-direct]: Expecting value: line 1 column 1 (char 0) | eastmoney_day@push2delay.eastmoney.com[requests]: 请求最终失败: https://push2delay.eastmoney.com/api/qt/stock/fflow/daykline/get?lmt=3… (HTTP 502) | eastmoney_day@push2delay.eastmoney.com[curl]: Expecting value: line 1 column 1 (char 0)
+2027-01-01 02:05:33 [WARNING] 请求失败 1/1 https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=0.000983&f… -> ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+2027-01-01 02:05:35 [WARNING] 请求失败 1/1 https://push2.eastmoney.com/api/qt/stock/kline/get?secid=0.000983&fiel… -> HTTP 502
+2027-01-01 02:05:37 [WARNING] 请求失败 1/1 https://push2delay.eastmoney.com/api/qt/stock/kline/get?secid=0.000983… -> HTTP 502
+2027-01-01 02:05:39 [WARNING] 筹码分布取数失败（报告将标注未取到）: push2his.eastmoney.com[requests]: 请求最终失败: https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=0.000983&f… (('Connection aborte… | push2his.eastmoney.com[curl]: curl 退出码 56: curl: (56) OpenSSL SSL_read: OpenSSL/3.5.5: error:0A000126:SSL routines::unexpected eof… | push2his.eastmoney.com[curl-direct]: curl 退出码 56: curl: (56) OpenSSL SSL_read: OpenSSL/3.5.5: error:0A000126:SSL routines::unexpected eof… | push2.eastmoney.com[requests]: 请求最终失败: https://push2.eastmoney.com/api/qt/stock/kline/get?secid=0.000983&fiel… (HTTP 502) | push2.eastmoney.com[curl]: Expecting value: line 1 column 1 (char 0) | push2.eastmoney.com[curl-direct]: Expecting value: line 1 column 1 (char 0)
+2027-01-01 02:05:42 [INFO] 期货取数成功 焦煤主力(JM0) 最新=1394.5 前收=1377.0 涨跌=1.27%
+2027-01-01 02:05:43 [INFO] 期货取数成功 焦炭主力(J0) 最新=1972.0 前收=1978.5 涨跌=-0.33%
+2027-01-01 02:05:43 [INFO] 板块取数成功 中证煤炭(sz399998) 2294.0 0.8
+2027-01-01 02:05:43 [INFO] 板块取数成功 煤炭ETF(sh515220) 1.196 0.93
+2027-01-01 02:05:43 [INFO] 公告取数成功，10 天内 2 条
+2027-01-01 02:05:43 [WARNING] 行情日期(2026-12-31)不是今天(2027-01-01)，20 秒后重试 3/3
+2027-01-01 02:06:04 [INFO] 行情取数成功，来源=tencent 现价=6.37 涨跌幅=1.43 时间=2026-12-31 16:15:00
+2027-01-01 02:06:05 [INFO] 日K取数成功，来源=tencent 条数=30 区间=2026-11-20~2026-12-31
+2027-01-01 02:06:06 [WARNING] 请求失败 1/1 https://push2his.eastmoney.com/api/qt/stock/fflow/daykline/get?lmt=30&… -> ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+2027-01-01 02:06:08 [WARNING] 请求失败 1/1 https://push2.eastmoney.com/api/qt/stock/fflow/daykline/get?lmt=30&klt… -> HTTP 502
+2027-01-01 02:06:11 [WARNING] 请求失败 1/1 https://push2delay.eastmoney.com/api/qt/stock/fflow/daykline/get?lmt=3… -> HTTP 502
+2027-01-01 02:06:13 [WARNING] 请求失败 1/1 https://push2his.eastmoney.com/api/qt/stock/fflow/kline/get?lmt=0&klt=… -> ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+2027-01-01 02:06:16 [WARNING] 请求失败 1/1 https://push2.eastmoney.com/api/qt/stock/fflow/kline/get?lmt=0&klt=1&s… -> HTTP 502
+2027-01-01 02:06:18 [WARNING] 请求失败 1/1 https://push2delay.eastmoney.com/api/qt/stock/fflow/kline/get?lmt=0&kl… -> HTTP 502
+2027-01-01 02:06:20 [WARNING] 全部资金流源均失败（报告将标注未取到）: eastmoney_day@push2his.eastmoney.com[requests]: 请求最终失败: https://push2his.eastmoney.com/api/qt/stock/fflow/daykline/get?lmt=30&… (('Connection aborte… | eastmoney_day@push2his.eastmoney.com[curl]: curl 退出码 56: curl: (56) OpenSSL SSL_read: OpenSSL/3.5.5: error:0A000126:SSL routines::unexpected eof… | eastmoney_day@push2his.eastmoney.com[curl-direct]: curl 退出码 56: curl: (56) OpenSSL SSL_read: OpenSSL/3.5.5: error:0A000126:SSL routines::unexpected eof… | eastmoney_day@push2.eastmoney.com[requests]: 请求最终失败: https://push2.eastmoney.com/api/qt/stock/fflow/daykline/get?lmt=30&klt… (HTTP 502) | eastmoney_day@push2.eastmoney.com[curl]: Expecting value: line 1 column 1 (char 0) | eastmoney_day@push2.eastmoney.com[curl-direct]: Expecting value: line 1 column 1 (char 0) | eastmoney_day@push2delay.eastmoney.com[requests]: 请求最终失败: https://push2delay.eastmoney.com/api/qt/stock/fflow/daykline/get?lmt=3… (HTTP 502) | eastmoney_day@push2delay.eastmoney.com[curl]: Expecting value: line 1 column 1 (char 0)
+2027-01-01 02:06:21 [WARNING] 请求失败 1/1 https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=0.000983&f… -> ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+2027-01-01 02:06:22 [WARNING] 请求失败 1/1 https://push2.eastmoney.com/api/qt/stock/kline/get?secid=0.000983&fiel… -> HTTP 502
+2027-01-01 02:06:25 [WARNING] 请求失败 1/1 https://push2delay.eastmoney.com/api/qt/stock/kline/get?secid=0.000983… -> HTTP 502
+2027-01-01 02:06:26 [WARNING] 筹码分布取数失败（报告将标注未取到）: push2his.eastmoney.com[requests]: 请求最终失败: https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=0.000983&f… (('Connection aborte… | push2his.eastmoney.com[curl]: curl 退出码 56: curl: (56) OpenSSL SSL_read: OpenSSL/3.5.5: error:0A000126:SSL routines::unexpected eof… | push2his.eastmoney.com[curl-direct]: curl 退出码 56: curl: (56) OpenSSL SSL_read: OpenSSL/3.5.5: error:0A000126:SSL routines::unexpected eof… | push2.eastmoney.com[requests]: 请求最终失败: https://push2.eastmoney.com/api/qt/stock/kline/get?secid=0.000983&fiel… (HTTP 502) | push2.eastmoney.com[curl]: Expecting value: line 1 column 1 (char 0) | push2.eastmoney.com[curl-direct]: Expecting value: line 1 column 1 (char 0)
+2027-01-01 02:06:28 [INFO] 期货取数成功 焦煤主力(JM0) 最新=1394.5 前收=1377.0 涨跌=1.27%
+2027-01-01 02:06:28 [INFO] 期货取数成功 焦炭主力(J0) 最新=1972.0 前收=1978.5 涨跌=-0.33%
+2027-01-01 02:06:29 [INFO] 板块取数成功 中证煤炭(sz399998) 2294.0 0.8
+2027-01-01 02:06:29 [INFO] 板块取数成功 煤炭ETF(sh515220) 1.196 0.93
+2027-01-01 02:06:29 [INFO] 公告取数成功，10 天内 2 条
+2027-01-01 02:06:29 [WARNING] 行情最新日期为 2026-12-31（非今日 2027-01-01），判定为休市或数据源未更新，本次不推送
 
 [skip_stale] 行情最新日期为 2026-12-31（非今日 2027-01-01），判定为休市或数据源未更新，本次不推送
